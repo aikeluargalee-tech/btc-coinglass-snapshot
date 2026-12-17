@@ -83,6 +83,38 @@
     return isNum(b) ? b : state.series.length;
   }
 
+  const UPDATE_MINUTE = 17;
+
+  function nextUpdate() {
+    const now = new Date();
+    const next = new Date(Date.UTC(
+      now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(),
+      now.getUTCHours(), UPDATE_MINUTE, 0, 0,
+    ));
+    if (next.getTime() <= now.getTime() + 5000) next.setUTCHours(next.getUTCHours() + 1);
+    return next;
+  }
+
+  function nextUpdateText() {
+    const next = nextUpdate();
+    const c = clock(next.toISOString());
+    const mins = Math.max(0, Math.round((next.getTime() - Date.now()) / 60000));
+    const eta = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+    let text = `next ~${c.utc} · ${c.sgt} (in ${eta})`;
+    if (state.latest) {
+      const ageH = (Date.now() - Date.parse(state.latest.generated)) / 3600e3;
+      if (ageH > 1.5) text += ' · overdue';
+    }
+    return text;
+  }
+
+  function renderNextUpdate() {
+    const node = document.getElementById('nextUpdate');
+    if (!node) return;
+    node.textContent = nextUpdateText();
+    node.title = 'Hourly at minute 17 UTC. GitHub may delay a run by a few minutes.';
+  }
+
   function fgLabel(v) {
     if (!isNum(v)) return '';
     if (v <= 24) return 'Extreme fear';
@@ -156,6 +188,7 @@
     const clockEl = document.getElementById('clock');
     clockEl.textContent = `${c.utc} · ${c.sgt}`;
     clockEl.title = 'Snapshot collected at ' + c.utc + ' / ' + c.sgt + ' (UTC+8)';
+    renderNextUpdate();
   }
 
   // ---------- KPI cards ----------
@@ -475,6 +508,9 @@
     out.push(`batch: ${batch}`);
     out.push(`generated_utc: ${c.utc}`);
     out.push(`generated_sgt: ${c.sgt} (UTC+8)`);
+    const nc = clock(nextUpdate().toISOString());
+    out.push(`next_scheduled_update_utc: ${nc.utc} (hourly, minute 17)`);
+    out.push(`next_scheduled_update_sgt: ${nc.sgt}`);
     out.push('source: coinglass.com public HTML (__NEXT_DATA__) | repo: btc-coinglass-snapshot');
     out.push(`health: ${h.metrics_ok ?? 0}/${h.metrics_total ?? 0} metrics ok | runs_logged: ${state.series.length}`);
     out.push('');
@@ -586,4 +622,5 @@
   setupCopy();
   boot();
   setInterval(boot, 5 * 60 * 1000);
+  setInterval(renderNextUpdate, 30 * 1000);
 })();
