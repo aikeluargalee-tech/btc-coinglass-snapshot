@@ -1,0 +1,25 @@
+{
+  "symbol": "BTC",
+  "overview_url": "https://www.coinglass.com/currencies/BTC",
+  "metric_base": "https://www.coinglass.com/pro/onchain/",
+  "request_delay_sec": 1.2,
+  "timeout_sec": 30,
+  "retries": 3,
+  "metrics": [
+    { "slug": "bitcoin-miner-outflows", "group": "miners" },
+    { "slug": "bitcoin-miner-inflows", "group": "miners" },
+    { "slug": "bitcoin-miner-netflow", "group": "miners" },
+    { "slug": "bitcoin-total-miner-exchange-inflows", "group": "miners" },
+    { "slug": "bitcoin-exchange-netflow-all-exchanges", "group": "exchanges" },
+    { "slug": "bitcoin-total-exchange-inflows", "group": "exchanges" },
+    { "slug": "bitcoin-total-exchange-outflows", "group": "exchanges" },
+    { "slug": "bitcoin-whale-exchange-deposit-volume", "group": "whales" },
+    { "slug": "bitcoin-whale-exchange-withdrawal-volume", "group": "whales" },
+    { "slug": "bitcoin-share-of-onchain-volume-in-profit", "group": "profit_loss" },
+    { "slug": "bitcoin-onchain-volume-moved-at-loss", "group": "profit_loss" },
+    { "slug": "bitcoin-entity-adjusted-sth-transfer-volume-at-loss", "group": "profit_loss" },
+    { "slug": "bitcoin-long-term-holder-loss-exchange-inflows", "group": "profit_loss" },
+    { "slug": "bitcoin-total-onchain-transfer-volume", "group": "activity" },
+    { "slug": "bitcoin-on-chain-transfer-count", "group": "activity" }
+  ]
+}

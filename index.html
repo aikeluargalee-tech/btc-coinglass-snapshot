@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC Snapshot — CoinGlass lane</title>
+<meta name="description" content="Hourly Bitcoin derivatives, ETF, sentiment and on-chain snapshot collected from public CoinGlass pages.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>BTC Snapshot</h1>
+    <p class="sub">CoinGlass lane · hourly collection</p>
+  </div>
+  <div class="headline">
+    <span id="price" class="price">—</span>
+    <span id="priceChg" class="chg">—</span>
+    <span id="regime" class="badge">—</span>
+  </div>
+  <div class="meta">
+    <span id="freshness" class="badge ghost">loading…</span>
+    <span id="health" class="muted"></span>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Now</h2>
+    <div id="kpis" class="grid"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>History</h2>
+      <div id="ranges" class="ranges"></div>
+    </div>
+    <div id="charts" class="charts"></div>
+  </section>
+
+  <section>
+    <h2>On-chain daily metrics</h2>
+    <p class="muted note">Daily series. Values repeat until CoinGlass publishes a new data point, so each row shows its own data date.</p>
+    <div class="table-wrap">
+      <table id="metrics">
+        <thead>
+          <tr>
+            <th>Metric</th><th>Value</th><th>1D</th><th>7D</th><th>30D</th>
+            <th>1Y percentile</th><th>Data date</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Source: public coinglass.com pages, parsed from embedded <code>__NEXT_DATA__</code>. Unofficial, not affiliated with CoinGlass.</p>
+  <p>Data for research only. Not investment advice.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
