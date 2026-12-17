@@ -76,7 +76,13 @@ matters to a decision.
 
 ```bash
 python scripts/collect.py     # stdlib only, no install step
+python scripts/watch.py       # live terminal watcher, refreshes every 60s
+python scripts/watch.py --once
 ```
+
+`watch.py` polls the published `data/latest.json` and alerts on regime flips,
+funding sign flips, Fear & Greed band changes, new 1Y-percentile >= 90 on-chain
+readings, metric fetch failures, and data older than 3 hours.
 
 A run takes about 25 seconds: one overview request plus one request per metric,
 with a delay between them and three retries with backoff. The script exits
