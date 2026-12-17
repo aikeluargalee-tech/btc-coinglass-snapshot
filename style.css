@@ -44,6 +44,38 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 .meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .muted { color: var(--muted); font-size: 12px; }
 
+.clock { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.copy-btn {
+  background: #1f6feb;
+  color: #fff;
+  border: 1px solid #388bfd;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy-btn:hover { background: #388bfd; }
+.copy-btn:active { transform: translateY(1px); }
+.copy-btn.done { background: #238636; border-color: #2ea043; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  background: #238636;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 50;
+  box-shadow: 0 6px 24px rgba(0,0,0,.45);
+}
+
 .badge {
   display: inline-block;
   padding: 3px 10px;

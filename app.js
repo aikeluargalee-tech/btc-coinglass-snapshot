@@ -67,6 +67,22 @@
 
   function stampOf(iso) { return iso ? iso.replace('T', ' ').replace('Z', 'Z') : '—'; }
 
+  function clock(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return { utc: '—', sgt: '—' };
+    const pad = (n) => String(n).padStart(2, '0');
+    const f = (dt) =>
+      `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())} ` +
+      `${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}`;
+    const sgt = new Date(d.getTime() + 8 * 3600e3);
+    return { utc: f(d) + ' UTC', sgt: f(sgt) + ' SGT' };
+  }
+
+  function batchNo() {
+    const b = state.latest && state.latest.batch;
+    return isNum(b) ? b : state.series.length;
+  }
+
   function fgLabel(v) {
     if (!isNum(v)) return '';
     if (v <= 24) return 'Extreme fear';
@@ -133,6 +149,13 @@
     const runs = state.series.length;
     document.getElementById('health').textContent =
       `${h.metrics_ok ?? 0}/${h.metrics_total ?? 0} metrics ok · ${runs} run${runs === 1 ? '' : 's'} logged`;
+
+    document.getElementById('batch').textContent = `Batch #${batchNo()}`;
+
+    const c = clock(state.latest.generated);
+    const clockEl = document.getElementById('clock');
+    clockEl.textContent = `${c.utc} · ${c.sgt}`;
+    clockEl.title = 'Snapshot collected at ' + c.utc + ' / ' + c.sgt + ' (UTC+8)';
   }
 
   // ---------- KPI cards ----------
@@ -439,6 +462,101 @@
     }
   }
 
+  // ---------- copy data packet ----------
+  function buildPacket() {
+    const L = state.latest;
+    const s = L.snapshot || {};
+    const batch = batchNo();
+    const c = clock(L.generated);
+    const h = L.health || {};
+    const out = [];
+
+    out.push(`# BTC SNAPSHOT PACKET — BATCH #${batch}`);
+    out.push(`batch: ${batch}`);
+    out.push(`generated_utc: ${c.utc}`);
+    out.push(`generated_sgt: ${c.sgt} (UTC+8)`);
+    out.push('source: coinglass.com public HTML (__NEXT_DATA__) | repo: btc-coinglass-snapshot');
+    out.push(`health: ${h.metrics_ok ?? 0}/${h.metrics_total ?? 0} metrics ok | runs_logged: ${state.series.length}`);
+    out.push('');
+    out.push('## SNAPSHOT (derivatives / ETF / sentiment / price)');
+    for (const [k, v] of Object.entries(s)) {
+      if (v === null || v === undefined || v === '') continue;
+      out.push(`${k}: ${v}`);
+    }
+
+    out.push('');
+    out.push('## ON-CHAIN METRICS (daily, latest observation per metric)');
+    out.push('metric | group | value | unit | chg_1d_pct | chg_7d_pct | chg_30d_pct | pct_1y | pct_all | data_date');
+    for (const m of L.metrics || []) {
+      const cells = [
+        m.name, m.group, m.value, m.unit ?? '',
+        m.chg_1d_pct, m.chg_7d_pct, m.chg_30d_pct,
+        m.pct_recent, m.pct_all, dateOf(m.data_ts),
+      ];
+      out.push(cells.map((x) => (x === null || x === undefined ? '' : String(x))).join(' | '));
+    }
+
+    const pts = state.series.slice(-24);
+    if (pts.length) {
+      out.push('');
+      out.push(`## RECENT SNAPSHOT SERIES (last ${pts.length} runs, UTC)`);
+      out.push('run_ts | price | oi | oi_chg_24h | funding_ann | liq_long | liq_short | fear_greed | etf_net_flow | oi_mcap_pct | taker');
+      for (const p of pts) {
+        const cells = [p.t, p.price, p.oi, p.oi_chg, p.funding_ann, p.liq_long, p.liq_short, p.fg, p.etf, p.oi_mcap_pct, p.taker];
+        out.push(cells.map((x) => (x === null || x === undefined ? '' : String(x))).join(' | '));
+      }
+    }
+    out.push('');
+    out.push('Data for research only. Not investment advice.');
+    return { text: out.join('\n'), batch };
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (!ok) throw new Error('clipboard unavailable');
+  }
+
+  let toastTimer = null;
+  function toast(msg, ok = true) {
+    const node = document.getElementById('toast');
+    node.textContent = msg;
+    node.style.background = ok ? '#238636' : '#b62324';
+    node.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { node.hidden = true; }, 2400);
+  }
+
+  function setupCopy() {
+    const btn = document.getElementById('copyBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      try {
+        const { text, batch } = buildPacket();
+        await copyText(text);
+        toast(`Copied BATCH #${batch} — ${text.length.toLocaleString()} chars`);
+        btn.textContent = `Copied ✓ #${batch}`;
+        btn.classList.add('done');
+        setTimeout(() => {
+          btn.textContent = 'Copy data packet';
+          btn.classList.remove('done');
+        }, 1800);
+      } catch (err) {
+        toast('Copy failed: ' + (err && err.message ? err.message : err), false);
+      }
+    });
+  }
+
   // ---------- boot ----------
   function renderAll() {
     renderHeader();
@@ -465,6 +583,7 @@
     for (const entry of state.charts.values()) drawChart(entry);
   });
 
+  setupCopy();
   boot();
   setInterval(boot, 5 * 60 * 1000);
 })();

@@ -412,6 +412,7 @@ def main() -> int:
         time.sleep(delay)
 
     append_csv(os.path.join(DATA, "snapshots.csv"), SNAP_FIELDS, [snap_row])
+    batch = len(read_csv(os.path.join(DATA, "snapshots.csv")))
     fresh_metrics = changed_metric_rows(metric_rows)
     if fresh_metrics:
         append_csv(os.path.join(DATA, "metrics.csv"), METRIC_FIELDS, fresh_metrics)
@@ -433,6 +434,7 @@ def main() -> int:
         os.path.join(DATA, "latest.json"),
         {
             "generated": run_ts,
+            "batch": batch,
             "source": "coinglass.com public HTML (__NEXT_DATA__)",
             "snapshot": snap_row,
             "snapshot_raw": snap_raw,

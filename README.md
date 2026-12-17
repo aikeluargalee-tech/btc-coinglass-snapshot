@@ -5,6 +5,12 @@ CSV/JSON in this repo and rendered as a static dashboard on GitHub Pages.
 
 Dashboard: <https://aikeluargalee-tech.github.io/btc-coinglass-snapshot/>
 
+The dashboard shows the snapshot time in **UTC and SGT (UTC+8)**, the current
+**batch number** (1-based snapshot run counter), and a **Copy data packet**
+button that copies a Markdown packet of the full snapshot, all 15 on-chain
+metrics and the last 24 runs — headed by the batch number — for pasting into an
+AI analyst.
+
 The CoinGlass *API* requires a key. The *website* does not: every page embeds a
 Next.js `__NEXT_DATA__` JSON blob, which this collector parses directly. That
 makes it a zero-key, zero-dependency data lane.
