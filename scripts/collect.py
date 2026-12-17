@@ -308,18 +308,28 @@ def read_csv(path: str) -> list:
         return list(csv.DictReader(fh))
 
 
-def unseen_metric_rows(rows: list) -> list:
-    """On-chain facts are daily, so drop repeats of an already-stored data point."""
-    seen = {
-        (r.get("slug"), str(r.get("data_ts")))
-        for r in read_csv(os.path.join(DATA, "metrics.csv"))
-    }
+def metric_signature(row: dict) -> dict:
+    return {k: ("" if v is None else str(v)) for k, v in row.items() if k != "run_ts"}
+
+
+def changed_metric_rows(rows: list) -> list:
+    """Keep a metric row only when the observation differs from the last stored one.
+
+    CoinGlass on-chain facts are not stable between identical requests: the
+    "last" point can be a partial current day and later revert to the previous
+    complete day. Keying on the data timestamp alone would freeze a partial
+    value, so every observed change is recorded instead.
+    """
+    last = {}
+    for stored in read_csv(os.path.join(DATA, "metrics.csv")):
+        last[stored.get("slug")] = metric_signature(stored)
+
     fresh = []
     for row in rows:
-        key = (row["slug"], str(row["data_ts"]))
-        if key in seen:
+        signature = metric_signature(row)
+        if last.get(row["slug"]) == signature:
             continue
-        seen.add(key)
+        last[row["slug"]] = signature
         fresh.append(row)
     return fresh
 
@@ -402,11 +412,11 @@ def main() -> int:
         time.sleep(delay)
 
     append_csv(os.path.join(DATA, "snapshots.csv"), SNAP_FIELDS, [snap_row])
-    fresh_metrics = unseen_metric_rows(metric_rows)
+    fresh_metrics = changed_metric_rows(metric_rows)
     if fresh_metrics:
         append_csv(os.path.join(DATA, "metrics.csv"), METRIC_FIELDS, fresh_metrics)
     log(
-        f"  metrics.csv: {len(fresh_metrics)} new daily points, "
+        f"  metrics.csv: {len(fresh_metrics)} changed observations, "
         f"{len(metric_rows) - len(fresh_metrics)} unchanged"
     )
 

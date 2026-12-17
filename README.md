@@ -55,14 +55,22 @@ Derived from 24h price change and 24h open interest change, with a 0.2% deadband
 | Path | Contents |
 | --- | --- |
 | `data/snapshots.csv` | one wide row per run — the hourly time series |
-| `data/metrics.csv` | long format, one row per metric per new daily data point |
+| `data/metrics.csv` | long format, one row per metric per observed change |
 | `data/series.json` | compact run history used by the dashboard charts |
 | `data/ohlcv.json` | merged daily candles from the overview page |
 | `data/latest.json` | full payload of the most recent run, plus fetch health |
 
-`metrics.csv` only appends a row when a metric's `data_ts` advances, so daily
-series do not repeat every hour. A consequence: if CoinGlass revises a value
-*without* advancing its date, the revision is not recorded.
+`metrics.csv` appends a row only when a metric's observation differs from the
+last stored one, so unchanged daily series do not repeat every hour.
+
+**The on-chain facts are not stable between identical requests.** Across three
+fetches a few minutes apart, `Miner Inflow Volume` alternated between a partial
+current-day value (473 BTC, dated 2026-12-16) and the previous complete day
+(1,078 BTC, dated 2026-12-15). This is why rows are keyed on the whole
+observation rather than on the data date: keying on the date alone would freeze
+a partial value and never record the final one. Treat the most recent row for a
+metric as provisional, and prefer a metric's last *complete* day when a series
+matters to a decision.
 
 ## Running it
 
@@ -91,6 +99,7 @@ skipped, so treat gaps in `snapshots.csv` as expected rather than exceptional.
   this lane.
 - Values are whatever CoinGlass served at collection time. Intraday figures are
   provisional and can be revised upstream.
-- On-chain series lag by up to a day, and the lag differs per metric.
+- On-chain series lag by up to a day, the lag differs per metric, and the latest
+  point can flip between a partial current day and the previous complete day.
 - `snapshots.csv` grows by about 8,760 rows a year at hourly cadence.
 - Data for research only. Not investment advice.
