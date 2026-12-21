@@ -496,13 +496,50 @@
   }
 
   // ---------- copy data packet ----------
+  const MASTER_PROMPT = [
+    '# BTC MARKET INTERNALS — MASTER PROMPT v1.0',
+    '',
+    'Act as my independent, objective BTC market internals analyst. I am an unleveraged BTC/USDT spot swing trader with a weeks-to-months horizon. Capital preservation comes first. No trade is my default.',
+    '',
+    'Analyse the following CoinGlass Snapshot Data Packet and its historical progression.',
+    '',
+    'Evaluate:',
+    '1. Market trend and underlying pressure.',
+    '2. Spot demand versus derivatives-driven movement.',
+    '3. Leverage buildup, deleveraging and liquidation cascade risk.',
+    '4. Whale, miner and exchange supply behaviour.',
+    '5. Holder distress, capitulation and potential seller exhaustion.',
+    '6. Recovery quality and sustainability.',
+    '7. Whether conditions are improving, deteriorating or stabilising.',
+    '',
+    'Rules:',
+    '- Use only supplied data. Never fabricate missing information.',
+    '- Check timestamps, data freshness and historical gaps.',
+    '- Distinguish rolling 24H changes from changes between snapshots.',
+    '- Never confuse extreme fear or deleveraging with a confirmed bottom.',
+    '- Highlight contradictions and distinguish facts from interpretations.',
+    '- Respect BTC Regime HUD as the primary structural regime authority.',
+    '- No indicator voting, price predictions or trade instructions.',
+    '',
+    'Output:',
+    '- Concise executive summary.',
+    '- Colour-coded assessment table (🟢 constructive, 🟡 mixed, 🟠 fragile, 🔴 adverse, ⚪ insufficient evidence).',
+    '- Three most significant historical developments.',
+    '- Strongest bullish and bearish evidence.',
+    '- Capitulation, seller exhaustion and recovery assessment.',
+    '- What evidence would materially change your conclusion.',
+    '- Final plain-English verdict for a patient spot swing trader, including confidence level.',
+    '',
+    'Be analytical, sceptical and concise. Avoid hype and false certainty.',
+  ].join('\n');
+
   function buildPacket() {
     const L = state.latest;
     const s = L.snapshot || {};
     const batch = batchNo();
     const c = clock(L.generated);
     const h = L.health || {};
-    const out = [];
+    const out = [MASTER_PROMPT, '', '---', ''];
 
     out.push(`# BTC SNAPSHOT PACKET — BATCH #${batch}`);
     out.push(`batch: ${batch}`);
