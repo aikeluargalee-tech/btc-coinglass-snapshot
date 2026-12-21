@@ -19,7 +19,9 @@ import json
 import sys
 import time
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+SGT = timezone(timedelta(hours=8), name="SGT")
 
 DEFAULT_URL = (
     "https://aikeluargalee-tech.github.io/btc-coinglass-snapshot/data/latest.json"
@@ -67,12 +69,16 @@ def fg_band(v):
     return "extreme_greed"
 
 
-def percentiles_below_90(metrics: list) -> set:
+def percentiles_at_or_above_90(metrics: list) -> set:
     return {
         m["slug"]
         for m in metrics
         if isinstance(m.get("pct_recent"), (int, float)) and m["pct_recent"] >= 90
     }
+
+
+# Backwards-compatible alias for any external caller using the legacy name.
+percentiles_below_90 = percentiles_at_or_above_90
 
 
 def make_state(payload: dict) -> dict:
@@ -86,7 +92,7 @@ def make_state(payload: dict) -> dict:
         "funding_ann": snap.get("funding_ann"),
         "fg": snap.get("fear_greed"),
         "fg_band": fg_band(snap.get("fear_greed")),
-        "hot": percentiles_below_90(payload.get("metrics", [])),
+        "hot": percentiles_at_or_above_90(payload.get("metrics", [])),
         "ok": (payload.get("health") or {}).get("metrics_ok"),
         "total": (payload.get("health") or {}).get("metrics_total"),
     }
@@ -128,8 +134,10 @@ def render(payload: dict, alerts: list) -> str:
     age = staleness(payload)
     price = snap.get("price")
     chg = snap.get("price_chg_24h")
+    now_utc = datetime.now(timezone.utc)
+    now_sgt = now_utc.astimezone(SGT)
     lines = [
-        f"{datetime.now().strftime('%H:%M:%S')}  BTC {usd(price)}  "
+        f"{now_utc.strftime('%H:%M:%S')} UTC / {now_sgt.strftime('%H:%M:%S')} SGT  BTC {usd(price)}  "
         f"{'%+.2f%%' % chg if chg is not None else '—'} 24h   "
         f"regime={snap.get('regime')}",
         f"  OI {usd(snap.get('oi'))} ({snap.get('oi_chg_24h')}% 24h, "
@@ -171,7 +179,9 @@ def main() -> int:
                 beep()
             prev = cur
         except Exception as exc:  # noqa: BLE001
-            print(f"[{datetime.now():%H:%M:%S}] fetch failed: {exc}")
+            now_u = datetime.now(timezone.utc)
+            now_s = now_u.astimezone(SGT)
+            print(f"[{now_u:%H:%M:%S} UTC / {now_s:%H:%M:%S} SGT] fetch failed: {exc}")
         if args.once:
             return 0
         try:
